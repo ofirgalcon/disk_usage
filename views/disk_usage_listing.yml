@@ -1,0 +1,26 @@
+i18n_title: disk_usage.listing_title
+js_link: module/disk_usage/js/disk_usage
+table:
+  - column: machine.computer_name
+    i18n_header: listing.computername
+    formatter: clientDetail
+    tab_link: disk_usage-tab
+  - column: disk_usage.serial_number
+    i18n_header: serial
+  - column: reportdata.long_username
+    i18n_header: username
+  - column: disk_usage.applications_size
+    i18n_header: disk_usage.applications_directory
+    formatter: format_disk_usage_size
+  - column: disk_usage.library_size
+    i18n_header: disk_usage.library_directory
+    formatter: format_disk_usage_size
+  - column: disk_usage.users_size
+    i18n_header: disk_usage.users_directory
+    formatter: format_disk_usage_size
+  - column: disk_usage.total_size
+    i18n_header: disk_usage.total_size
+    formatter: format_disk_usage_size
+  - column: disk_usage.timestamp
+    i18n_header: disk_usage.timestamp
+    formatter: timestampToMoment

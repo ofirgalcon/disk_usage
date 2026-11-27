@@ -1,0 +1,22 @@
+{
+    "clienttab": "Disk Usage",
+    "widget_title": "Disk Usage",
+    "listing_title": "Disk Usage Listing",
+    "report_title": "Disk Usage Report",
+    "applications_directory": "Applications",
+    "library_directory": "Library",
+    "users_directory": "Users",
+    "total": "Total",
+    "total_size": "Total Size",
+    "disk_free": "Disk Free",
+    "timestamp": "Last Updated",
+    "last_updated": "Last Updated",
+    "loading": "Loading disk usage data...",
+    "no_data": "No disk usage data available for this machine. Data is collected automatically by the client.",
+    "no_applications_data": "No Applications directory data available",
+    "no_library_data": "No Library directory data available",
+    "no_users_data": "No Users directory data available",
+    "data_loaded": "Disk usage data loaded",
+    "data_load_error": "Error loading disk usage data",
+    "setup_info": "This module automatically collects disk usage data from client machines."
+}

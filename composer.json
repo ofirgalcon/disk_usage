@@ -1,0 +1,7 @@
+{
+    "name": "ofirgalcon/disk_usage",
+    "description": "Disk Usage module for MunkiReport",
+    "license": "MIT",
+    "type": "munkireport-module",
+    "homepage": "https://github.com/ofirgalcon/disk_usage"
+}

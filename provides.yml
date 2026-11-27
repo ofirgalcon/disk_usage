@@ -1,0 +1,9 @@
+icon: fa-pie-chart
+client_tabs:
+  disk_usage-tab:
+    view: disk_usage_tab
+    i18n: disk_usage.clienttab
+listings:
+  disk_usage:
+    view: disk_usage_listing
+    i18n: disk_usage.widget_title
