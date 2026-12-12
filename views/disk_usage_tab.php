@@ -217,6 +217,9 @@
 
             $container.jstree({
                 'core': {
+                    // Blob Workers hang in some embedded browsers (e.g. Cursor IDE tab);
+                    // keep model build on the main thread so trees always leave "Loading…".
+                    'worker': false,
                     'data': function (node, callback) {
                         if (node.id === '#') {
                             callback([buildRootNode(targetData)]);

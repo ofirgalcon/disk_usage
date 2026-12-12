@@ -2,6 +2,7 @@
     "name": "ofirgalcon/disk_usage",
     "description": "Disk Usage module for MunkiReport",
     "license": "MIT",
+    "version": "1.0.1",
     "type": "munkireport-module",
     "homepage": "https://github.com/ofirgalcon/disk_usage"
 }
