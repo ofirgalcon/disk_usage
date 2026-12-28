@@ -17,13 +17,15 @@ Requirements
 
 - macOS (the script uses plist format)
 - MunkiReport 5.x
-- jQuery jsTree library (for tree view)
+- No separate jsTree install needed — the tree library ships with this module (`js/`)
 
 Installation
 ---
 
-1. Copy the `disk_usage` directory to the MunkiReport `local/modules` directory
-2. Run the database migrations (automatic on MunkiReport startup)
+1. Install as `ofirgalcon/disk_usage` into `local/modules/disk_usage` (or via Composer, copy/link it into `local/modules/disk_usage` or add its vendor path to `MODULE_SEARCH_PATHS` — stock MunkiReport 5 does not scan `vendor/ofirgalcon` by default). Add `disk_usage` to `MODULES` in `.env`.
+2. Run `php please migrate` explicitly (do not rely on startup).
+3. Rebuild/reinstall the MunkiReport client package (MunkiReport Python 3) so Macs download the `disk_usage.py` collector. Server deploy alone does not put the collector on Macs.
+4. Verify after a check-in; a first scan can take up to `DiskUsageMaxRuntimeSeconds`.
 
 How It Works
 ---
@@ -83,7 +85,7 @@ When enabled (default), paths under `/Users` are rewritten before upload:
 - Any other folder segment (at any depth) is masked to the **first 3 characters**, bullets, and the **last character** when long enough (`ProjectFiles` → `Pro•••••••s`) so similar names stay distinguishable
 - `/Applications` and `/Library` are not masked
 
-Masking runs on the client so unmasked custom folder names are not stored on the server. Delete the cached plist and re-run the client after changing this pref.
+Masking runs on the client so unmasked custom folder names are not stored on the server. Delete the cached plist **and the `disk_usage.attempt` marker** in the client cache directory, then re-run the client after changing this pref — a recent attempt marker alone suppresses collection. When checking whether a rescan happened, look at the timestamp *inside* the plist: an incomplete scan can refresh the file's modification time without refreshing its contents.
 
 Timeout Configuration
 ---
@@ -112,12 +114,12 @@ Table Schema
 
 * id (int) - Unique id
 * serial_number (string) - Serial number of Mac
-* timestamp (string) - Timestamp when data was collected
-* library_size (int) - Size of /Library directory in KB
-* users_size (int) - Size of /Users directory in KB
-* applications_size (int) - Size of /Applications directory in KB
-* total_size (int) - library_size + users_size + applications_size in KB
-* data (text) - Complete directory structure data in JSON format
+* timestamp (BIGINT) - Unix timestamp (seconds) when data was collected
+* library_size (BIGINT) - Size of /Library directory in KB
+* users_size (BIGINT) - Size of /Users directory in KB
+* applications_size (BIGINT) - Size of /Applications directory in KB
+* total_size (BIGINT) - library_size + users_size + applications_size in KB
+* data (LONGTEXT, nullable) - Complete directory structure data in JSON format
 
 Module Structure
 ---
@@ -144,6 +146,7 @@ Troubleshooting
 - Verify `disk_usage.plist` exists in the client's MunkiReport cache directory
 - If scans never complete, raise `DiskUsageMaxRuntimeSeconds` and `scriptTimeOut`
 - Confirm `DiskUsageCheckDays` is not set to `0` (disabled)
+- **Forced rescan still not running**: remove both `disk_usage.plist` and the `disk_usage.attempt` marker from the client cache, then confirm `DiskUsageCheckDays` is not `0` and `scriptTimeOut` is greater than `DiskUsageMaxRuntimeSeconds`.
 
 License
 ---
