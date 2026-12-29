@@ -78,14 +78,18 @@ The `DiskUsageMinSizeBytes` setting controls the minimum size of directories tha
 
 ### Folder name masking (`DiskUsageMaskFolderNames`)
 
-When enabled (default), paths under `/Users` are rewritten before upload:
+When enabled (default), paths under `/Users` are rewritten before upload. Goal: **mask personal / user-content names only**, not app or OS structure.
 
 - The user short name is **kept** (`alice/...`)
-- Standard folders are **kept**: Desktop, Documents, Downloads, Library, Movies, Music, Pictures, Public, Applications, Sites
-- Any other folder segment (at any depth) is masked to the **first 3 characters**, bullets, and the **last character** when long enough (`ProjectFiles` → `Pro•••••••s`) so similar names stay distinguishable
-- `/Applications` and `/Library` are not masked
+- Almost all of `~/Library` is **kept** (Application Support, Containers, Caches, vendor/app folders, …)
+- Under `Library/Mobile Documents` and `Library/CloudStorage`, custom folder names are **masked** (document-like user data)
+- Under Desktop / Documents / Downloads / Movies / Music / Pictures, custom children are **masked**
+- Custom home top-level folders (e.g. `Projects`) are **masked**
+- Structural names (`.Trash`, `Data`, `com.apple.*`, `com~apple~CloudDocs`, …) stay readable when they appear in a masked tree
+- Masked segments use the **first 3 characters**, bullets, and the **last character** when long enough (`ProjectFiles` → `Pro•••••••s`)
+- `/Applications` and `/Library` (system) are not masked
 
-Masking runs on the client so unmasked custom folder names are not stored on the server. Delete the cached plist **and the `disk_usage.attempt` marker** in the client cache directory, then re-run the client after changing this pref — a recent attempt marker alone suppresses collection. When checking whether a rescan happened, look at the timestamp *inside* the plist: an incomplete scan can refresh the file's modification time without refreshing its contents.
+Masking runs on the client so unmasked personal folder names are not stored on the server. Delete the cached plist **and the `disk_usage.attempt` marker** in the client cache directory, then re-run the client after changing this pref — a recent attempt marker alone suppresses collection. When checking whether a rescan happened, look at the timestamp *inside* the plist: an incomplete scan can refresh the file's modification time without refreshing its contents.
 
 Timeout Configuration
 ---

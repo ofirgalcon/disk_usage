@@ -1,5 +1,5 @@
 #!/usr/local/munkireport/munkireport-python3
-# Version 2.2 - opaque skip must not fail run; splice before mask; attempt backoff
+# Version 2.4 - mask only user-content paths; leave Library/app structure clear
 """
 Disk Usage Collection Script for MunkiReport
 Collects large directories under /Applications, /Library, and /Users.
@@ -16,10 +16,9 @@ import time
 logging.basicConfig(level=logging.WARNING, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-# Standard top-level folders under a user home — left unmasked when masking is on.
-# Username (first path segment under /Users) is always kept.
-# Never used as du -I excludes (would wipe every user's copy of that name).
-STANDARD_USER_FOLDERS = frozenset({
+# Home top-level folders (Apple defaults). Username is always kept.
+# Never used as du -I excludes (basename is global under the tree).
+HOME_TOP_LEVEL = frozenset({
     'Desktop',
     'Documents',
     'Downloads',
@@ -30,7 +29,51 @@ STANDARD_USER_FOLDERS = frozenset({
     'Public',
     'Applications',
     'Sites',
+    '.Trash',
 })
+
+# Under ~/Library these hold document-like user data — mask below them.
+# The rest of ~/Library (Application Support, Containers, Caches, …) stays clear.
+LIBRARY_USER_CONTENT = frozenset({
+    'Mobile Documents',
+    'CloudStorage',
+})
+
+# Structural / generic names kept when masking inside user-content trees.
+# Also refused as du -I excludes (same basename-global reason).
+STRUCTURAL_NAMES = frozenset({
+    *HOME_TOP_LEVEL,
+    'Application Support',
+    'Caches',
+    'Calendars',
+    'CloudStorage',
+    'Containers',
+    'Contacts',
+    'Cookies',
+    'Data',
+    'Fonts',
+    'Group Containers',
+    'HTTPStorages',
+    'Keychains',
+    'LaunchAgents',
+    'Logs',
+    'Mail',
+    'Messages',
+    'Metadata',
+    'Mobile Documents',
+    'Preferences',
+    'Reminders',
+    'Safari',
+    'Saved Application State',
+    'Shared',
+    'SyncedPreferences',
+    'TemporaryItems',
+    'WebKit',
+    'com~apple~CloudDocs',
+})
+
+# Back-compat alias used by exclude safety checks.
+STANDARD_USER_FOLDERS = STRUCTURAL_NAMES
 
 # Wall-clock budget for one collection pass (leave headroom under scriptTimeOut).
 # Per-du timeout follows this budget (no separate 120s ceiling).
@@ -457,19 +500,62 @@ class DiskUsageCollector:
 
         return entry
 
+    def _is_kept_segment(self, name):
+        """True if this path segment should stay readable when masking."""
+        if not name:
+            return True
+        if name in STRUCTURAL_NAMES:
+            return True
+        # Apple system / iCloud container ids — not personal folder names
+        if name.startswith('com.apple.') or name.startswith('com~apple~'):
+            return True
+        return False
+
     def _mask_users_path(self, path):
-        """Mask /Users-relative path; always keep username (first segment)."""
+        """
+        Mask personal / user-content folder names under /Users.
+
+        Keep: username, Apple home top-level names, and nearly all of ~/Library
+        (app/OS structure). Mask: custom home top-level folders, and children
+        under Desktop/Documents/Downloads/Movies/Music/Pictures, plus under
+        Library/Mobile Documents and Library/CloudStorage.
+        """
         if not self.mask_folder_names or not path or path == '/':
             return path
         parts = path.split('/')
         if not parts:
             return path
-        out = [parts[0]]
+
+        out = [parts[0]]  # username always kept
+        if len(parts) == 1:
+            return path
+
+        top = parts[1]
+
+        # ~/Library — leave app/OS structure clear; only mask user-doc subtrees
+        if top == 'Library':
+            out.append('Library')
+            if len(parts) == 2:
+                return '/'.join(out)
+            sub = parts[2]
+            if sub in LIBRARY_USER_CONTENT:
+                out.append(sub)
+                for part in parts[3:]:
+                    out.append(part if self._is_kept_segment(part) else self._mask_segment(part))
+                return '/'.join(out)
+            out.extend(parts[2:])
+            return '/'.join(out)
+
+        # Standard home folders that hold user files — mask custom children
+        if top in HOME_TOP_LEVEL:
+            out.append(top)
+            for part in parts[2:]:
+                out.append(part if self._is_kept_segment(part) else self._mask_segment(part))
+            return '/'.join(out)
+
+        # Custom home top-level (Projects, code dirs, tool mounts, …) — user data
         for part in parts[1:]:
-            if part in STANDARD_USER_FOLDERS:
-                out.append(part)
-            else:
-                out.append(self._mask_segment(part))
+            out.append(part if self._is_kept_segment(part) else self._mask_segment(part))
         return '/'.join(out)
 
     def _mask_users_tree(self, nodes):
